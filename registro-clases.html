@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Clases</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a2e;
+    --accent: #7c3aed;
+    --accent-light: #ede9fe;
+    --surface: #fff;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --amber: #d97706;
+    --amber-light: #fef3c7;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f5f3ff;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 28px 16px 48px;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    max-width: 1020px;
+    margin: 0 auto 28px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .app-header h1 { font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:700; line-height:1; }
+  .app-header h1 span { color: var(--accent); }
+  .app-header p { font-size:13px; color:var(--muted); margin-top:4px; }
+
+  /* ── WEEK TABS ── */
+  .weeks-bar {
+    max-width: 1020px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .weeks-bar::-webkit-scrollbar { display:none; }
+
+  .week-tab {
+    flex-shrink: 0;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 12px 12px 0 0;
+    border: none;
+    background: rgba(255,255,255,0.5);
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+    position: relative;
+  }
+  .week-tab.active { background:var(--surface); color:var(--accent); box-shadow: 0 -2px 0 var(--accent) inset; }
+  .week-tab:hover:not(.active) { background:rgba(255,255,255,0.8); }
+  .week-tab .del-tab {
+    display: none;
+    position: absolute;
+    top:4px; right:4px;
+    font-size:10px;
+    color:#ef4444;
+    background:none; border:none;
+    cursor:pointer; padding:2px;
+  }
+  .week-tab:hover .del-tab { display:block; }
+
+  .add-week-btn {
+    flex-shrink: 0;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:13px; font-weight:600;
+    padding:9px 16px;
+    border-radius:12px 12px 0 0;
+    border:2px dashed #c4b5fd;
+    background:transparent; color:var(--accent);
+    cursor:pointer;
+    transition:background .15s, border-color .15s;
+    white-space:nowrap;
+  }
+  .add-week-btn:hover { background:var(--accent-light); border-color:var(--accent); }
+
+  /* ── WEEK PANEL ── */
+  .week-panel {
+    max-width: 1020px;
+    margin: 0 auto 24px;
+    background: var(--surface);
+    border-radius: 0 16px 16px 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    overflow: hidden;
+  }
+
+  .panel-top {
+    display:flex; align-items:center; gap:16px;
+    padding:16px 20px;
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .panel-top label {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px; font-weight:600;
+    color:var(--muted);
+    text-transform:uppercase; letter-spacing:.06em;
+  }
+  .panel-top input[type="week"] {
+    font-family:'Inter',sans-serif; font-size:14px;
+    border:1.5px solid var(--border); border-radius:8px;
+    padding:6px 12px; color:var(--ink);
+    outline:none; cursor:pointer;
+    transition:border-color .2s;
+  }
+  .panel-top input[type="week"]:focus { border-color:var(--accent); }
+  .week-range-badge {
+    font-size:13px; color:var(--accent); font-weight:500;
+    background:var(--accent-light);
+    padding:5px 12px; border-radius:20px;
+  }
+
+  /* ── DAY BLOCK (replaces table rows) ── */
+  .days-list { padding:0; }
+
+  /* Each day = a visual block */
+  .day-block {
+    border-bottom: 1px solid var(--border);
+  }
+  .day-block:last-child { border-bottom:none; }
+  .day-block.day-off { background:#fafafa; }
+  .day-block.day-off .day-classes { opacity:.28; pointer-events:none; }
+
+  /* Day header row */
+  .day-header {
+    display: flex;
+    align-items: center;
+    gap:10px;
+    padding: 10px 14px 8px;
+  }
+
+  .day-badge {
+    display:inline-flex; align-items:center; gap:7px;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700; font-size:13px;
+    white-space:nowrap;
+    min-width:90px;
+  }
+  .day-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .dot-lun{background:#7c3aed;} .dot-mar{background:#2563eb;}
+  .dot-mie{background:#059669;} .dot-jue{background:#d97706;}
+  .dot-vie{background:#dc2626;} .dot-sab{background:#db2777;}
+  .dot-dom{background:#6b7280;}
+
+  /* Toggle */
+  .toggle {
+    position:relative; width:34px; height:19px;
+    cursor:pointer; display:block; flex-shrink:0;
+  }
+  .toggle input { opacity:0; width:0; height:0; position:absolute; }
+  .toggle-track { position:absolute; inset:0; background:var(--border); border-radius:20px; transition:background .2s; }
+  .toggle input:checked + .toggle-track { background:var(--accent); }
+  .toggle-thumb {
+    position:absolute; top:2.5px; left:2.5px;
+    width:14px; height:14px;
+    background:#fff; border-radius:50%;
+    transition:left .2s;
+    box-shadow:0 1px 3px rgba(0,0,0,.2);
+    pointer-events:none;
+  }
+  .toggle input:checked ~ .toggle-thumb { left:17px; }
+
+  /* Add class button */
+  .add-class-btn {
+    margin-left:auto;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11px; font-weight:600;
+    padding:5px 12px;
+    border-radius:20px;
+    border:1.5px dashed #c4b5fd;
+    background:transparent; color:var(--accent);
+    cursor:pointer;
+    transition:background .15s;
+    white-space:nowrap;
+  }
+  .add-class-btn:hover { background:var(--accent-light); }
+  .add-class-btn:disabled { opacity:.3; pointer-events:none; }
+
+  /* ── CLASS ROWS inside a day ── */
+  .day-classes { padding:0 0 6px; }
+
+  /* Column header (shown once per day block) */
+  .class-col-header {
+    display:grid;
+    grid-template-columns: 22px 1fr 1fr 68px 110px 110px;
+    gap:8px;
+    padding:4px 14px 4px 14px;
+    border-top:1px solid #f3f0ff;
+  }
+  .col-label {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:10px; font-weight:600;
+    color:#b0a4d8;
+    text-transform:uppercase; letter-spacing:.06em;
+    white-space:nowrap;
+  }
+
+  /* One class entry row */
+  .class-row {
+    display:grid;
+    grid-template-columns: 22px 1fr 1fr 68px 110px 110px;
+    gap:8px;
+    align-items:center;
+    padding:5px 14px;
+    transition:background .1s;
+  }
+  .class-row:hover { background:#faf9ff; }
+
+  /* Class number badge */
+  .class-num {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11px; font-weight:700;
+    color:#c4b5fd;
+    text-align:center;
+  }
+
+  /* Inputs shared */
+  .cell-input {
+    font-family:'Inter',sans-serif; font-size:13px;
+    border:1.5px solid transparent; border-radius:7px;
+    padding:5px 8px; width:100%;
+    color:var(--ink); background:transparent;
+    outline:none; transition:border-color .2s, background .2s;
+  }
+  .cell-input:focus { border-color:var(--accent); background:var(--accent-light); }
+  .cell-input::placeholder { color:#c4b5fd; }
+
+  .att-input {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px; font-weight:600;
+    text-align:center; width:100%;
+    border:1.5px solid var(--border); border-radius:7px;
+    padding:5px; color:var(--ink);
+    outline:none; transition:border-color .2s;
+  }
+  .att-input:focus { border-color:var(--accent); }
+
+  .pay-input {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px; font-weight:700;
+    text-align:right; width:100%;
+    border:1.5px solid var(--border); border-radius:7px;
+    padding:5px 8px; color:var(--green);
+    outline:none;
+    transition:border-color .2s, background .2s;
+    background:transparent;
+  }
+  .pay-input:focus { border-color:var(--green); background:var(--green-light); }
+  .pay-input::placeholder { color:#a7f3d0; font-weight:400; }
+
+  /* Paid pill */
+  .paid-pill {
+    display:inline-flex; align-items:center; gap:5px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11px; font-weight:600;
+    padding:5px 10px; border-radius:20px;
+    border:1.5px solid var(--border);
+    background:transparent; color:var(--muted);
+    cursor:pointer; transition:all .18s;
+    white-space:nowrap; user-select:none; width:100%;
+    justify-content:center;
+  }
+  .paid-pill.paid { border-color:var(--green); background:var(--green-light); color:var(--green); }
+  .paid-pill.pending { border-color:var(--amber); background:var(--amber-light); color:var(--amber); }
+
+  /* Remove class button */
+  .remove-class-btn {
+    display:none;
+    background:none; border:none;
+    color:#ef4444; cursor:pointer;
+    font-size:14px; padding:2px 4px;
+    border-radius:4px;
+    transition:background .15s;
+  }
+  .class-row:hover .remove-class-btn { display:inline-block; }
+  .remove-class-btn:hover { background:#fee2e2; }
+
+  /* Second class separator */
+  .class-row.class-2 { background:#fdfcff; }
+
+  /* ── PANEL FOOTER ── */
+  .panel-footer {
+    padding:16px 20px;
+    border-top:1px solid var(--border);
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .summary-row {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:10px;
+  }
+  .stat {
+    background:#f9f8ff; border-radius:10px; padding:13px 15px;
+  }
+  .stat-label {
+    font-size:10px; font-family:'Space Grotesk',sans-serif;
+    font-weight:600; text-transform:uppercase; letter-spacing:.07em;
+    color:var(--muted); margin-bottom:4px;
+  }
+  .stat-value {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:22px; font-weight:700; line-height:1; color:var(--ink);
+  }
+  .stat-value.green { color:var(--green); }
+  .stat-value.purple { color:var(--accent); }
+  .stat-value.amber { color:var(--amber); }
+
+  .notes-field label {
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11px; font-weight:600;
+    color:var(--muted); text-transform:uppercase; letter-spacing:.07em;
+    display:block; margin-bottom:8px;
+  }
+  .notes-field textarea {
+    width:100%; border:1.5px solid var(--border); border-radius:9px;
+    padding:10px 12px; font-family:'Inter',sans-serif;
+    font-size:13px; color:var(--ink);
+    resize:vertical; min-height:60px;
+    outline:none; transition:border-color .2s;
+  }
+  .notes-field textarea:focus { border-color:var(--accent); }
+  .notes-field textarea::placeholder { color:#c4b5fd; }
+
+  /* ── PRINT ── */
+  .print-btn {
+    background:var(--accent); color:#fff; border:none;
+    font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600;
+    padding:12px 28px; border-radius:11px; cursor:pointer;
+    transition:background .2s, transform .1s;
+  }
+  .print-btn:hover { background:#6d28d9; transform:translateY(-1px); }
+
+  @media print {
+    body { background:#fff; padding:0; }
+    .weeks-bar, .print-btn, .toggle, .add-class-btn, .remove-class-btn { display:none!important; }
+    .week-panel { box-shadow:none; border:1px solid #ddd; border-radius:8px; }
+    .day-block.day-off { display:none; }
+    .cell-input, .att-input, .pay-input { border:none!important; background:transparent!important; }
+    .paid-pill { border:1.5px solid currentColor!important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <h1>Mis Clases <span>⬡</span></h1>
+    <p>Registro semanal de asistencia y pagos</p>
+  </div>
+  <button class="print-btn" onclick="window.print()">🖨️ Imprimir semana</button>
+</div>
+
+<div class="weeks-bar" id="weeksBar"></div>
+<div class="week-panel" id="weekPanel"></div>
+
+<script>
+const DAYS = [
+  {key:'lun',label:'Lunes',    dot:'dot-lun'},
+  {key:'mar',label:'Martes',   dot:'dot-mar'},
+  {key:'mie',label:'Miércoles',dot:'dot-mie'},
+  {key:'jue',label:'Jueves',   dot:'dot-jue'},
+  {key:'vie',label:'Viernes',  dot:'dot-vie'},
+  {key:'sab',label:'Sábado',   dot:'dot-sab'},
+  {key:'dom',label:'Domingo',  dot:'dot-dom'},
+];
+
+// ── Storage ──────────────────────────────────────────────────
+const STORE_KEY = 'clases_v3';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {weeks:[],activeId:null}; }
+  catch(e) { return {weeks:[],activeId:null}; }
+}
+function save(data) { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+// ── Helpers ──────────────────────────────────────────────────
+function getISOWeek(d) {
+  const date = new Date(d);
+  date.setHours(0,0,0,0);
+  date.setDate(date.getDate()+3-(date.getDay()+6)%7);
+  const w1 = new Date(date.getFullYear(),0,4);
+  return 1+Math.round(((date-w1)/86400000-3+(w1.getDay()+6)%7)/7);
+}
+function currentWeekValue() {
+  const t=new Date();
+  return `${t.getFullYear()}-W${String(getISOWeek(t)).padStart(2,'0')}`;
+}
+function weekRangeLabel(v) {
+  if(!v) return '—';
+  const [yr,wStr]=v.split('-W');
+  const week=parseInt(wStr);
+  const jan4=new Date(parseInt(yr),0,4);
+  const mon=new Date(jan4);
+  mon.setDate(jan4.getDate()-(jan4.getDay()+6)%7+(week-1)*7);
+  const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+  const fmt=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+  return `${fmt(mon)} – ${fmt(sun)}`;
+}
+function weekTabLabel(v) {
+  if(!v) return '—';
+  const [yr,wStr]=v.split('-W');
+  return `Sem ${parseInt(wStr)} · ${yr}`;
+}
+
+// A single class slot
+function newClass() {
+  return { className:'', studio:'', attendees:0, pay:'', paid:false };
+}
+// A day with up to 2 classes
+function newDay(key) {
+  return { key, active:true, classes:[newClass()] };
+}
+function newWeekData(weekVal) {
+  return {
+    id: Date.now().toString(),
+    weekVal: weekVal||currentWeekValue(),
+    notes: '',
+    days: DAYS.map(d=>newDay(d.key))
+  };
+}
+
+// ── Bootstrap ────────────────────────────────────────────────
+let appData = load();
+if(appData.weeks.length===0){
+  const w=newWeekData(currentWeekValue());
+  appData.weeks.push(w);
+  appData.activeId=w.id;
+  save(appData);
+}
+
+function activeWeek(){
+  return appData.weeks.find(w=>w.id===appData.activeId)||appData.weeks[0];
+}
+
+// ── Render tabs ──────────────────────────────────────────────
+function renderTabs(){
+  const bar=document.getElementById('weeksBar');
+  bar.innerHTML='';
+
+  appData.weeks.forEach(week=>{
+    const btn=document.createElement('button');
+    btn.className='week-tab'+(week.id===appData.activeId?' active':'');
+    btn.textContent=weekTabLabel(week.weekVal);
+    btn.onclick=()=>{ appData.activeId=week.id; save(appData); render(); };
+
+    if(appData.weeks.length>1){
+      const del=document.createElement('button');
+      del.className='del-tab'; del.textContent='✕'; del.title='Eliminar semana';
+      del.onclick=e=>{
+        e.stopPropagation();
+        if(!confirm('¿Eliminar esta semana del registro?')) return;
+        const idx=appData.weeks.findIndex(w=>w.id===week.id);
+        appData.weeks.splice(idx,1);
+        if(appData.activeId===week.id)
+          appData.activeId=appData.weeks[Math.max(0,idx-1)].id;
+        save(appData); render();
+      };
+      btn.appendChild(del);
+    }
+    bar.appendChild(btn);
+  });
+
+  const addBtn=document.createElement('button');
+  addBtn.className='add-week-btn';
+  addBtn.textContent='+ Nueva semana';
+  addBtn.onclick=()=>{
+    const w=newWeekData(currentWeekValue());
+    appData.weeks.push(w);
+    appData.activeId=w.id;
+    save(appData); render();
+  };
+  bar.appendChild(addBtn);
+}
+
+// ── Render panel ─────────────────────────────────────────────
+function renderPanel(){
+  const week=activeWeek();
+  if(!week) return;
+  const panel=document.getElementById('weekPanel');
+
+  panel.innerHTML=`
+    <div class="panel-top">
+      <label>Semana</label>
+      <input type="week" id="weekPicker" value="${week.weekVal}">
+      <div class="week-range-badge" id="weekRange">${weekRangeLabel(week.weekVal)}</div>
+    </div>
+    <div class="days-list" id="daysList"></div>
+    <div class="panel-footer">
+      <div class="summary-row" id="summaryRow"></div>
+      <div class="notes-field">
+        <label>Notas de la semana</label>
+        <textarea id="notesField" placeholder="Observaciones, cancelaciones, sustituciones…">${week.notes||''}</textarea>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('weekPicker').addEventListener('change',e=>{
+    week.weekVal=e.target.value;
+    document.getElementById('weekRange').textContent=weekRangeLabel(week.weekVal);
+    save(appData); renderTabs();
+  });
+  document.getElementById('notesField').addEventListener('input',e=>{
+    week.notes=e.target.value; save(appData);
+  });
+
+  // Migrate old format (if any day lacks 'classes' array)
+  week.days.forEach(d=>{
+    if(!d.classes){
+      d.classes=[{className:d.className||'',studio:d.studio||'',attendees:d.attendees||0,pay:d.pay||'',paid:d.paid||false}];
+      delete d.className; delete d.studio; delete d.attendees; delete d.pay; delete d.paid;
+    }
+  });
+
+  const list=document.getElementById('daysList');
+  week.days.forEach((dayData,idx)=>renderDayBlock(list,dayData,DAYS[idx],week));
+
+  updateSummary();
+}
+
+function renderDayBlock(container, dayData, meta, week){
+  const block=document.createElement('div');
+  block.className='day-block'+(dayData.active?'':' day-off');
+  block.id=`block-${dayData.key}`;
+
+  // ── Day header ──
+  const header=document.createElement('div');
+  header.className='day-header';
+
+  // Toggle
+  const tog=document.createElement('label');
+  tog.className='toggle';
+  tog.innerHTML=`<input type="checkbox" ${dayData.active?'checked':''}><span class="toggle-track"></span><span class="toggle-thumb"></span>`;
+  tog.querySelector('input').addEventListener('change',e=>{
+    dayData.active=e.target.checked;
+    block.classList.toggle('day-off',!dayData.active);
+    save(appData); updateSummary();
+  });
+
+  // Day name
+  const badge=document.createElement('span');
+  badge.className='day-badge';
+  badge.innerHTML=`<span class="day-dot ${meta.dot}"></span>${meta.label}`;
+
+  // Add class button (max 2)
+  const addBtn=document.createElement('button');
+  addBtn.className='add-class-btn';
+  addBtn.textContent='+ 2ª clase';
+  if(dayData.classes.length>=2) addBtn.disabled=true;
+  addBtn.onclick=()=>{
+    if(dayData.classes.length>=2) return;
+    dayData.classes.push(newClass());
+    save(appData);
+    // Re-render just this block
+    const old=document.getElementById(`block-${dayData.key}`);
+    const newBlock=document.createElement('div');
+    old.replaceWith(newBlock);
+    newBlock.id=`block-${dayData.key}`;
+    renderDayBlock2(newBlock, dayData, meta, week);
+    updateSummary();
+  };
+
+  header.appendChild(tog);
+  header.appendChild(badge);
+  header.appendChild(addBtn);
+  block.appendChild(header);
+
+  // ── Classes ──
+  const classesWrap=document.createElement('div');
+  classesWrap.className='day-classes';
+  block.appendChild(classesWrap);
+
+  renderClassRows(classesWrap, dayData, meta, week);
+  container.appendChild(block);
+}
+
+// Re-render a block in-place (after adding/removing a class)
+function renderDayBlock2(block, dayData, meta, week){
+  block.className='day-block'+(dayData.active?'':' day-off');
+
+  const header=document.createElement('div');
+  header.className='day-header';
+
+  const tog=document.createElement('label');
+  tog.className='toggle';
+  tog.innerHTML=`<input type="checkbox" ${dayData.active?'checked':''}><span class="toggle-track"></span><span class="toggle-thumb"></span>`;
+  tog.querySelector('input').addEventListener('change',e=>{
+    dayData.active=e.target.checked;
+    block.classList.toggle('day-off',!dayData.active);
+    save(appData); updateSummary();
+  });
+
+  const badge=document.createElement('span');
+  badge.className='day-badge';
+  badge.innerHTML=`<span class="day-dot ${meta.dot}"></span>${meta.label}`;
+
+  const addBtn=document.createElement('button');
+  addBtn.className='add-class-btn';
+  addBtn.textContent='+ 2ª clase';
+  if(dayData.classes.length>=2) addBtn.disabled=true;
+  addBtn.onclick=()=>{
+    if(dayData.classes.length>=2) return;
+    dayData.classes.push(newClass());
+    save(appData);
+    block.innerHTML='';
+    renderDayBlock2(block, dayData, meta, week);
+    updateSummary();
+  };
+
+  header.appendChild(tog);
+  header.appendChild(badge);
+  header.appendChild(addBtn);
+  block.appendChild(header);
+
+  const classesWrap=document.createElement('div');
+  classesWrap.className='day-classes';
+  block.appendChild(classesWrap);
+  renderClassRows(classesWrap, dayData, meta, week);
+}
+
+function renderClassRows(container, dayData, meta, week){
+  // Column headers
+  const colHdr=document.createElement('div');
+  colHdr.className='class-col-header';
+  colHdr.innerHTML=`
+    <span></span>
+    <span class="col-label">Clase</span>
+    <span class="col-label">Studio</span>
+    <span class="col-label" style="text-align:center">Asist.</span>
+    <span class="col-label" style="text-align:right">Pago $</span>
+    <span class="col-label" style="text-align:center">Cobrado</span>
+  `;
+  container.appendChild(colHdr);
+
+  dayData.classes.forEach((cls, ci)=>{
+    const row=document.createElement('div');
+    row.className='class-row'+(ci===1?' class-2':'');
+
+    // Class number
+    const numEl=document.createElement('span');
+    numEl.className='class-num';
+
+    if(ci===0){
+      numEl.textContent='①';
+    } else {
+      // Remove button for 2nd class
+      const rmBtn=document.createElement('button');
+      rmBtn.className='remove-class-btn';
+      rmBtn.title='Quitar 2ª clase';
+      rmBtn.innerHTML='✕';
+      rmBtn.onclick=()=>{
+        dayData.classes.splice(ci,1);
+        save(appData);
+        const block=document.getElementById(`block-${dayData.key}`);
+        block.innerHTML='';
+        renderDayBlock2(block, dayData, meta, week);
+        updateSummary();
+      };
+      numEl.appendChild(rmBtn);
+      // show ② as text when not hovering
+      const numTxt=document.createElement('span');
+      numTxt.textContent='②';
+      numTxt.style.cssText='position:absolute;pointer-events:none;';
+      numEl.style.position='relative';
+      numEl.appendChild(numTxt);
+      row.addEventListener('mouseenter',()=>{ numTxt.style.display='none'; rmBtn.style.display='inline-block'; });
+      row.addEventListener('mouseleave',()=>{ numTxt.style.display=''; rmBtn.style.display=''; });
+      rmBtn.style.display='none';
+    }
+    row.appendChild(numEl);
+
+    // Class name
+    const nameWrap=document.createElement('div');
+    const nameInput=document.createElement('input');
+    nameInput.className='cell-input'; nameInput.type='text';
+    nameInput.placeholder='Nombre de la clase';
+    nameInput.value=cls.className||'';
+    nameInput.addEventListener('input',e=>{ cls.className=e.target.value; save(appData); });
+    nameWrap.appendChild(nameInput);
+    row.appendChild(nameWrap);
+
+    // Studio
+    const studioWrap=document.createElement('div');
+    const studioInput=document.createElement('input');
+    studioInput.className='cell-input'; studioInput.type='text';
+    studioInput.placeholder='Studio';
+    studioInput.value=cls.studio||'';
+    studioInput.addEventListener('input',e=>{ cls.studio=e.target.value; save(appData); });
+    studioWrap.appendChild(studioInput);
+    row.appendChild(studioWrap);
+
+    // Attendees
+    const attWrap=document.createElement('div');
+    const attInput=document.createElement('input');
+    attInput.className='att-input'; attInput.type='number'; attInput.min='0';
+    attInput.value=cls.attendees||0;
+    attInput.addEventListener('input',e=>{ cls.attendees=parseInt(e.target.value)||0; save(appData); updateSummary(); });
+    attWrap.appendChild(attInput);
+    row.appendChild(attWrap);
+
+    // Pay
+    const payWrap=document.createElement('div');
+    const payInput=document.createElement('input');
+    payInput.className='pay-input'; payInput.type='number'; payInput.min='0'; payInput.step='50';
+    payInput.placeholder='$ —';
+    payInput.value=cls.pay||'';
+    payInput.addEventListener('input',e=>{ cls.pay=e.target.value; save(appData); updateSummary(); });
+    payWrap.appendChild(payInput);
+    row.appendChild(payWrap);
+
+    // Paid pill
+    const pillWrap=document.createElement('div');
+    const pill=document.createElement('button');
+    pill.className='paid-pill '+(cls.paid?'paid':'pending');
+    pill.textContent=cls.paid?'✓ Cobrado':'⏳ Pendiente';
+    pill.addEventListener('click',()=>{
+      cls.paid=!cls.paid;
+      pill.className='paid-pill '+(cls.paid?'paid':'pending');
+      pill.textContent=cls.paid?'✓ Cobrado':'⏳ Pendiente';
+      save(appData); updateSummary();
+    });
+    pillWrap.appendChild(pill);
+    row.appendChild(pillWrap);
+
+    container.appendChild(row);
+  });
+}
+
+function updateSummary(){
+  const week=activeWeek();
+  const el=document.getElementById('summaryRow');
+  if(!el||!week) return;
+
+  let clases=0, asist=0, total=0, cobrado=0, pendiente=0;
+
+  week.days.forEach(d=>{
+    if(!d.active) return;
+    (d.classes||[]).forEach(cls=>{
+      clases++;
+      asist+=cls.attendees||0;
+      const pay=parseFloat(cls.pay)||0;
+      total+=pay;
+      if(cls.paid) cobrado+=pay; else pendiente+=pay;
+    });
+  });
+
+  const avg=clases?Math.round(asist/clases):0;
+  const fmt=n=>`$${n.toLocaleString('es-MX')}`;
+
+  el.innerHTML=`
+    <div class="stat"><div class="stat-label">Clases</div><div class="stat-value purple">${clases}</div></div>
+    <div class="stat"><div class="stat-label">Asistentes</div><div class="stat-value">${asist}</div></div>
+    <div class="stat"><div class="stat-label">Promedio</div><div class="stat-value">${avg}</div></div>
+    <div class="stat"><div class="stat-label">Total semana</div><div class="stat-value green">${fmt(total)}</div></div>
+    <div class="stat"><div class="stat-label">Cobrado</div><div class="stat-value green">${fmt(cobrado)}</div></div>
+    <div class="stat"><div class="stat-label">Pendiente</div><div class="stat-value amber">${fmt(pendiente)}</div></div>
+  `;
+}
+
+function render(){ renderTabs(); renderPanel(); }
+render();
+</script>
+</body>
+</html>
